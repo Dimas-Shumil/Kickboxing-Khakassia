@@ -32,6 +32,8 @@ export function renderFederation(html,p,privatePreview=false){
  html=replaceSection(html,'leadership',section('leadership','Руководство','Опубликованный состав руководства.',leaders,true));
  const clubs=(p.clubs||[]).map((a,i)=>panel(String(i+1).padStart(2,'0')+' / Клуб',a.name,[a.city,a.address,a.contact].filter(Boolean).join(' · '))).join('');
  html=replaceSection(html,'clubs',section('clubs','Клубы и секции','Подтверждённые сведения о местах занятий.',clubs));
+ const partners=(p.partners||[]).map(a=>`<article class="stage-panel federation-partner">${a.image?`<figure class="federation-leader"><img src="${e(privatePreview?a.image.replace('/media/site/','/api/admin/site/media/'):a.image)}" alt="${e(a.alt||a.name)}" loading="lazy">${a.credit?`<figcaption>${e(a.credit)}</figcaption>`:''}</figure>`:''}<h3>${e(a.name)}</h3><p>${paragraph(a.position)}</p>${a.bio?`<p>${paragraph(a.bio)}</p>`:''}</article>`).join('');
+ if(partners)html=html.replace(/<section class="stage-section[^"]*" id="clubs"/,match=>section('partners','Партнёры и поддержка Федерации','',partners)+match);
  return html;
 }
 export function renderContacts(html,p){

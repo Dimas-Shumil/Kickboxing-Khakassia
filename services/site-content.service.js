@@ -8,7 +8,7 @@ export const pageKeys=['home','federation','contacts'];
 export const siteMediaDir=c=>c.siteUploadDir||path.join(c.ROOT,'var/site-media');
 export const ownerPage=k=>'page:'+k;
 export const ownerDocument=id=>'document:'+id;
-export const emptyPage=key=>key==='home'?{subtitle:'',ctaTitle:'',ctaText:'',heroImage:'',ctaImage:''}:key==='contacts'?{heroTitle:'',heroLead:'',phone:'',email:'',address:'',hours:'',latitude:'',longitude:'',socials:[]}:{heroTitle:'',heroLead:'',heroImage:'',intro:'',activities:[],leaders:[],clubs:[]};
+export const emptyPage=key=>key==='home'?{subtitle:'',ctaTitle:'',ctaText:'',heroImage:'',ctaImage:''}:key==='contacts'?{heroTitle:'',heroLead:'',phone:'',email:'',address:'',hours:'',latitude:'',longitude:'',socials:[]}:{heroTitle:'',heroLead:'',heroImage:'',intro:'',activities:[],leaders:[],partners:[],clubs:[]};
 const list=(val,key,max,parse)=>{if(!Array.isArray(val)||val.length>max)error('Поле '+key+': максимум '+max+' записей.');return val.map(parse);};
 function httpsUrl(v,name){v=text(v,name,1800);if(!v)return '';let u;try{u=new URL(v);}catch{error('Неверный адрес: '+name);}if(!['https:','http:'].includes(u.protocol)||u.username||u.password)error('Для '+name+' допустимы только ссылки HTTP(S) без логина и пароля.');return v;}
 function asset(v,kind){v=text(v,'Файл',255);if(v&&!new RegExp('^/media/site/[a-f0-9]{48}\\.'+(kind==='pdf'?'pdf':'webp')+'$').test(v))error('Недопустимый путь файла.');return v;}
@@ -18,7 +18,7 @@ export function validatePage(key,b){
  if(!b||typeof b!=='object'||Array.isArray(b))error('Неверный формат страницы.');
  if(key==='home')return {subtitle:text(b.subtitle,'Подзаголовок главной',1000),ctaTitle:text(b.ctaTitle,'Заголовок приглашения',180),ctaText:text(b.ctaText,'Текст приглашения',1400),heroImage:asset(b.heroImage,'image'),ctaImage:asset(b.ctaImage,'image')};
  if(key==='contacts'){const p={heroTitle:text(b.heroTitle,'Заголовок',180),heroLead:text(b.heroLead,'Введение',1400),phone:text(b.phone,'Телефон',100),email:validateMail(text(b.email,'Почта',255)),address:text(b.address,'Адрес',500),hours:text(b.hours,'Часы работы',400),latitude:coordinates(b.latitude,-90,90,'широта'),longitude:coordinates(b.longitude,-180,180,'долгота'),socials:list(b.socials,'соцсети',12,s=>({name:text(s?.name,'Название сети',120,true),url:httpsUrl(s?.url,'Ссылка соцсети')}))};if(p.socials.some(s=>!s.url))error('Укажите ссылку социальной сети.');if(Boolean(p.latitude)!==Boolean(p.longitude))error('Укажите обе координаты для карты.');return p;}
- return {heroTitle:text(b.heroTitle,'Заголовок',180),heroLead:text(b.heroLead,'Введение',1400),heroImage:asset(b.heroImage,'image'),intro:text(b.intro,'Описание',5000),activities:list(b.activities,'направления',12,a=>({title:text(a?.title,'Направление',180,true),body:text(a?.body,'Описание направления',1800)})),leaders:list(b.leaders,'руководство',30,a=>({name:text(a?.name,'ФИО руководителя',180,true),position:text(a?.position,'Должность',220),bio:text(a?.bio,'Описание',1800),image:asset(a?.image,'image'),alt:text(a?.alt,'Alt фотографии',500),credit:text(a?.credit,'Автор фотографии',300)})),clubs:list(b.clubs,'клубы',60,a=>({name:text(a?.name,'Название клуба',180,true),city:text(a?.city,'Населённый пункт',180),address:text(a?.address,'Адрес',350),contact:text(a?.contact,'Контакт',300)}))};
+ return {heroTitle:text(b.heroTitle,'Заголовок',180),heroLead:text(b.heroLead,'Введение',1400),heroImage:asset(b.heroImage,'image'),intro:text(b.intro,'Описание',5000),activities:list(b.activities,'направления',12,a=>({title:text(a?.title,'Направление',180,true),body:text(a?.body,'Описание направления',1800)})),leaders:list(b.leaders,'руководство',30,a=>({name:text(a?.name,'ФИО руководителя',180,true),position:text(a?.position,'Должность',220),bio:text(a?.bio,'Описание',1800),image:asset(a?.image,'image'),alt:text(a?.alt,'Alt фотографии',500),credit:text(a?.credit,'Автор фотографии',300)})),partners:list(b.partners??[],'партнёры',30,a=>({name:text(a?.name,'ФИО партнёра',180,true),position:text(a?.position,'Должность',220),bio:text(a?.bio,'Описание',1800),image:asset(a?.image,'image'),alt:text(a?.alt,'Alt фотографии',500),credit:text(a?.credit,'Автор фотографии',300)})),clubs:list(b.clubs,'клубы',60,a=>({name:text(a?.name,'Название клуба',180,true),city:text(a?.city,'Населённый пункт',180),address:text(a?.address,'Адрес',350),contact:text(a?.contact,'Контакт',300)}))};
 }
 function validateMail(v){if(v&&!/^[^\s@<>]+@[^\s@<>]+\.[^\s@<>]+$/.test(v))error('Укажите корректную почту.');return v;}
 export function validateDocument(b){
@@ -26,7 +26,7 @@ export function validateDocument(b){
  return {title:text(b.title,'Название документа',240,true),category:choice(b.category,['Федерация','Положения','Правила','Регистрация','Прочее'],'категория'),date:b.date?date(b.date):'',description:text(b.description,'Описание',5000),author:text(b.author,'Автор / ведомство',300),source:httpsUrl(b.source,'Источник'),file:asset(b.file,'pdf')};
 }
 function choice(v,allowed,label){if(!allowed.includes(v))error('Укажите '+label+'.');return v;}
-export function usedPageFiles(p){return [p.heroImage,p.ctaImage,...(p.leaders||[]).map(x=>x.image)].filter(Boolean);}
+export function usedPageFiles(p){return [p.heroImage,p.ctaImage,...(p.leaders||[]).map(x=>x.image),...(p.partners||[]).map(x=>x.image)].filter(Boolean);}
 export function usedDocumentFiles(p){return p.file?[p.file]:[];}
 export async function checkFiles(db,c,owner,paths){
  for(const src of paths){const id=path.basename(src),asset=await db.siteAsset.findFirst({where:{id,ownerKey:owner}});if(!asset)error('Файл не принадлежит этой записи.');try{await access(path.join(siteMediaDir(c),id));}catch{error('Указанный файл не найден на диске.');}}
@@ -44,7 +44,8 @@ export function siteWriter(db,c){
   if(old?version(expected)!==old.version:expected!==0)conflict();
   let data;
   if(action==='save'){
-   const p=validatePage(key,req.body);await checkFiles(tx,c,ownerPage(key),usedPageFiles(p));data={payload:JSON.stringify(p)};
+   const input=key==='federation'&&old&&req.body&&typeof req.body==='object'&&!Array.isArray(req.body)&&!Object.hasOwn(req.body,'partners')?{...req.body,partners:JSON.parse(old.payload).partners??[]}:req.body;
+   const p=validatePage(key,input);await checkFiles(tx,c,ownerPage(key),usedPageFiles(p));data={payload:JSON.stringify(p)};
   }else{
    if(!old)throw new HttpError(422,'Сначала сохраните рабочую версию.');
    if(!canPublish(req.user))throw new HttpError(403,'Публикацией управляют владелец и тренеры.');
@@ -81,7 +82,7 @@ export function documentWriter(db,c){return async(req,id,action)=>db.$transactio
  await tx.auditLog.create({data:{actorId:req.user.id,scope:'site-document',entityId:row.id,action}});
  return docDTO(row);
  }).catch(mapConcurrency);}
-export function usageOf(row,src){const w=row?.payload?JSON.parse(row.payload):{},p=row?.publishedPayload?JSON.parse(row.publishedPayload):{};const files=obj=>[obj.heroImage,obj.ctaImage,...(obj.leaders||[]).map(x=>x.image),obj.file].filter(Boolean);return {working:files(w).includes(src),published:files(p).includes(src)};}
+export function usageOf(row,src){const w=row?.payload?JSON.parse(row.payload):{},p=row?.publishedPayload?JSON.parse(row.publishedPayload):{};const files=obj=>[obj.heroImage,obj.ctaImage,...(obj.leaders||[]).map(x=>x.image),...(obj.partners||[]).map(x=>x.image),obj.file].filter(Boolean);return {working:files(w).includes(src),published:files(p).includes(src)};}
 // Точные подписи мест использования для медиатеки, без раскрытия неопубликованных данных наружу.
 export function siteAssetLocations(payload,src){
  if(!payload)return [];
@@ -90,6 +91,7 @@ export function siteAssetLocations(payload,src){
  if(p.heroImage===src)labels.push('Фон Hero');
  if(p.ctaImage===src)labels.push('Фото нижнего приглашения');
  for(const leader of p.leaders||[])if(leader.image===src)labels.push('Руководство: '+leader.name);
+ for(const partner of p.partners||[])if(partner.image===src)labels.push('Партнёры: '+partner.name);
  if(p.file===src)labels.push('PDF документа');
  return labels;
 }

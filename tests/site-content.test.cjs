@@ -129,3 +129,15 @@ test('Медиатека показывает конкретное назнач�
  assert.deepEqual(s.siteAssetLocations({heroImage:src,ctaImage:'',leaders:[{name:'Иван',image:src}]},src),['Фон Hero','Руководство: Иван']);
  assert.deepEqual(s.siteAssetLocations({file:src},src),['PDF документа']);
 });
+
+ test('Старый редактор не удаляет партнёров; явное удаление не меняет опубликованную версию',async()=>{
+ const s=await service,db=mockDB(),write=s.siteWriter(db,{ROOT:'/tmp'});
+ const base={activities:[{title:'Подготовка',body:'Текст'}],leaders:[],clubs:[],partners:[{name:'Партнёр',position:'Должность'}],version:0};
+ const first=await write({...actor('OWNER'),body:base},'federation','save');
+ const published=await write({...actor('OWNER'),body:{version:first.version}},'federation','publish');
+ const {partners,...old}=base;
+ const kept=await write({...actor('OWNER'),body:{...old,version:published.version}},'federation','save');
+ assert.equal(kept.partners.length,1);assert.equal(kept.activities[0].title,'Подготовка');
+ const removed=await write({...actor('OWNER'),body:{...old,partners:[],version:kept.version}},'federation','save');
+ assert.deepEqual(removed.partners,[]);assert.equal((await s.publishedPage(db,'federation')).partners.length,1);
+ });

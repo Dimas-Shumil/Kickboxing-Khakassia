@@ -7,7 +7,7 @@ import {Router} from 'express';
 import path from 'node:path';
 import {readFile} from 'node:fs/promises';
 import {asyncHandler} from '../lib/http.js';
-import {publishedPage,publishedDocuments} from '../services/site-content.service.js';
+import {publishedPage,publishedDocuments,usedPageFiles} from '../services/site-content.service.js';
 import {renderFederation,renderContacts,renderDocuments,renderHomeSite,renderSiteHtml,escapeHtml} from '../services/site-content-render.service.js';
 import {sendSiteMedia} from './site-content.routes.js';
 export function sitePreviewRouter({db,config,requireAuth}){
@@ -52,7 +52,7 @@ export default function createPublicSiteRouter({db,config}){
   const src='/media/site/'+id;
   let isPublished=false;
   if(a.ownerKey.startsWith('page:')){
-   const p=await publishedPage(db,a.ownerKey.slice(5));isPublished=!!p&&(p.heroImage===src||p.ctaImage===src||(p.leaders||[]).some(l=>l.image===src));
+   const p=await publishedPage(db,a.ownerKey.slice(5));isPublished=!!p&&usedPageFiles(p).includes(src);
   }else if(a.ownerKey.startsWith('document:')){
    const docs=await publishedDocuments(db);isPublished=docs.some(d=>a.ownerKey==='document:'+d.id&&d.file===src);
   }

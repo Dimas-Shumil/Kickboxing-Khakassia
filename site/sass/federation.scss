@@ -13,3 +13,13 @@
  img { display:block;width:100%;aspect-ratio:4/3;object-fit:cover;border-radius:7px; }
  figcaption { color:#657087;font-size:12px;margin-top:6px; }
 }
+
+// Карточки партнёров: не меняют сетку других разделов.
+#partners {
+ .stage-panel { padding: 20px; }
+ .stage-heading p:empty { display: none; }
+ .federation-leader { margin: 0 0 18px; }
+ .federation-leader img { aspect-ratio: 4/5; object-position: center 20%; }
+ .federation-partner h3 { font-size: 24px; }
+ @media (min-width: 1200px) { .stage-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+}
