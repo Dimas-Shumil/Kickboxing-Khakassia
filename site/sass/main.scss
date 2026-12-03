@@ -838,7 +838,7 @@
     position: absolute;
     inset: 0;
     pointer-events: none;
-    background: url('/site/img/hall-of-fame-bg.png') center / cover no-repeat;
+    background: url('/site/img/hall-of-fame-archive-bg.webp') center / cover no-repeat;
     opacity: var(--hall-photo-opacity);
   }
 
@@ -916,7 +916,7 @@
   }
   @media (max-width: v.$breakpoint-mobile) {
     min-height: 760px;
-    &__scene { background-position: center; }
+    &__scene { background-image: url('/site/img/hall-of-fame-archive-mobile.webp'); background-position: center; }
     &__container { padding-top: 140px; padding-bottom: 140px; }
     &__title span { font-size: clamp(54px,13vw,92px); }
     &__title small { font-size: clamp(28px,7vw,44px); }

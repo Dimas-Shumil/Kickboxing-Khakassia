@@ -1876,7 +1876,7 @@ body.site-search-open {
   position: absolute;
   inset: 0;
   pointer-events: none;
-  background: url("/site/img/hall-of-fame-bg.png") center/cover no-repeat;
+  background: url("/site/img/hall-of-fame-archive-bg.webp") center/cover no-repeat;
   opacity: var(--hall-photo-opacity);
 }
 .hall-of-fame__container {
@@ -1973,6 +1973,7 @@ body.site-search-open {
     min-height: 760px;
   }
   .hall-of-fame__scene {
+    background-image: url("/site/img/hall-of-fame-archive-mobile.webp");
     background-position: center;
   }
   .hall-of-fame__container {
