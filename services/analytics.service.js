@@ -1,5 +1,6 @@
 // 08.10. Read-only analytics. Every figure is computed from existing SQLite records.
 // No private gym queries are executed for EDITOR.
+import {competitionHasChanges} from './competitions.service.js';
 import {HttpError,period} from '../lib/validation.js';
 
 export const contentScopes=['news','people','competitions','history','site-page','site-document','site-media'];
@@ -21,14 +22,14 @@ export function monthWindow(month){
  // Абакан (Asia/Krasnoyarsk) — UTC+07, без сезонного перевода часов.
  return {month,from:new Date(`${month}-01T00:00:00+07:00`),to:new Date(`${next}-01T00:00:00+07:00`)};
 }
-function category(records,{page=false}={}){
+function category(records,{page=false,hasChanges=item=>item.payload!==item.publishedPayload}={}){
  const total=records.length;
  let published=0,archived=0,waiting=0;
  for(const item of records){
   const live=page?item.publishedPayload!==null: item.status==='published'&&item.publishedPayload!==null;
   if(live)published++;
   if(item.status==='archived')archived++;
-  if(live&&item.payload!==item.publishedPayload)waiting++;
+  if(live&&hasChanges(item))waiting++;
  }
  return {total,published,unpublished:total-published-archived,archived,pendingUpdates:waiting};
 }
@@ -55,7 +56,7 @@ export async function analyticsOverview(db,role,month){
  const content=[
   {key:'news',label:'Новости',href:'/admin/news',...category(news)},
   {key:'people',label:'Люди',href:'/admin/people',...category(people)},
-  {key:'competitions',label:'Соревнования',href:'/admin/competitions',...category(competitions)},
+  {key:'competitions',label:'Соревнования',href:'/admin/competitions',...category(competitions,{hasChanges:competitionHasChanges})},
   {key:'history',label:'История и архив',href:'/admin/history',...category(history)},
   {key:'site-document',label:'Документы',href:'/admin/site-documents',...category(documents)},
   {key:'site-page',label:'Страницы',href:'/admin/site-pages',...category(pages,{page:true})}

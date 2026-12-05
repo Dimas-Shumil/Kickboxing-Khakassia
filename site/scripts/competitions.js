@@ -3,7 +3,7 @@
  const data = window.FED_COMPETITIONS || [];
  const year = document.querySelector('#event-year'), status = document.querySelector('#event-status');
  const groups = document.querySelector('#event-groups'), form = document.querySelector('#event-filters');
- const labels = {upcoming:'Предстоящие', completed:'Завершённые'};
+ const labels = {ongoing:'Идут',upcoming:'Предстоящие',completed:'Пройденные'};
  const date = d => new Date(d+'T12:00:00').toLocaleDateString('ru-RU',{day:'numeric',month:'long',year:'numeric'});
  const years = [...new Set(data.map(x=>x.startDate.slice(0,4)))].sort().reverse();
  years.forEach(y=>year.add(new Option(y,y)));
@@ -14,7 +14,7 @@
   const rows = data.filter(x=>(year.value==='all'||x.startDate.startsWith(year.value))&&(status.value==='all'||x.status===status.value));
   groups.replaceChildren();
   Object.entries(labels).forEach(([key,label])=>{
-   const subset = rows.filter(x=>x.status===key).sort((a,b)=> key==='upcoming'?a.startDate.localeCompare(b.startDate):b.startDate.localeCompare(a.startDate));
+   const subset = rows.filter(x=>x.status===key).sort((a,b)=> key==='completed'?b.startDate.localeCompare(a.startDate):a.startDate.localeCompare(b.startDate));
    if(!subset.length)return;
    const group=document.createElement('div'); group.className='events-group';
    const heading=document.createElement('h3'); heading.textContent=label; group.append(heading);
@@ -23,7 +23,7 @@
     const a=document.createElement('a'); a.className='event-card'; a.href='/competitions/'+encodeURIComponent(x.slug);
     const img=document.createElement('img'); img.className='event-card__image'; if(x.image){img.src=x.image; img.alt=x.imageAlt||x.title; img.loading='lazy'; a.append(img);}
     const body=document.createElement('div'); body.className='event-card__body';
-    for (const [tag,cls,text] of [['span','event-card__demo','Соревнование Федерации'],['h4','',x.title],['p','',date(x.startDate)+' — '+date(x.endDate)],['p','',x.location],['span','stage-status',key==='upcoming'?'Предстоящее':'Завершено'],['span','event-card__open','Подробнее о соревновании']]) { const el=document.createElement(tag); el.className=cls; el.textContent=text; body.append(el); }
+    for (const [tag,cls,text] of [['span','event-card__demo','Соревнование Федерации'],['h4','',x.title],['p','',date(x.startDate)+' — '+date(x.endDate)],['p','',x.location],['span','stage-status',label],['span','event-card__open','Подробнее о соревновании']]) { const el=document.createElement(tag); el.className=cls; el.textContent=text; body.append(el); }
     a.append(body);grid.append(a);
    }); groups.append(group);
   });

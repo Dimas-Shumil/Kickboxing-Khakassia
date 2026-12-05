@@ -1,12 +1,17 @@
+import {competitionDay,competitionStatus} from '../site/scripts/competition-status.js';
 import {canPublish} from './permissions.js';
 import path from 'node:path';
 import {access} from 'node:fs/promises';
 import {HttpError,text,date,version} from '../lib/validation.js';
 const fail=m=>{throw new HttpError(422,m);};
 export const competitionMediaDir=c=>c.competitionUploadDir||path.join(c.ROOT,'var/competition-media');
-export const competitionDTO=r=>({...JSON.parse(r.payload),id:r.id,status:r.status,slug:r.slug,version:r.version,hasPublished:!!r.publishedPayload,hasChanges:!!r.publishedPayload&&r.payload!==r.publishedPayload});
-export const publicCompetition=r=>({...JSON.parse(r.publishedPayload),id:r.id,slug:r.slug});
-export async function publishedCompetitions(db){return (await db.competition.findMany({where:{status:'published',publishedPayload:{not:null}}})).map(publicCompetition).sort((a,b)=>a.startDate.localeCompare(b.startDate));}
+// Legacy snapshots can contain a manual status. It is ignored on reads and omitted on new writes.
+const content = raw => {const {eventStatus: _legacy,...p}=JSON.parse(raw);return p;};
+export const competitionHasChanges=r=>!!r.publishedPayload&&r.payload!==r.publishedPayload&&JSON.stringify(content(r.payload))!==JSON.stringify(content(r.publishedPayload));
+const dated = (p,today) => ({...p,eventStatus:competitionStatus(p.startDate,p.endDate,today)});
+export const competitionDTO=r=>({...dated(content(r.payload),competitionDay()),id:r.id,status:r.status,slug:r.slug,version:r.version,hasPublished:!!r.publishedPayload,hasChanges:competitionHasChanges(r)});
+export const publicCompetition=(r,today=competitionDay())=>({...dated(content(r.publishedPayload),today),id:r.id,slug:r.slug});
+export async function publishedCompetitions(db){const rows=await db.competition.findMany({where:{status:'published',publishedPayload:{not:null}}});const today=competitionDay();return rows.map(r=>publicCompetition(r,today)).sort((a,b)=>a.startDate.localeCompare(b.startDate));}
 export function validateCompetition(b,publishing=false){
  if(!b||typeof b!=='object'||Array.isArray(b))fail('Ожидается объект соревнования.');
  const d={title:text(b.title,'Название',240,true)};
@@ -14,7 +19,8 @@ export function validateCompetition(b,publishing=false){
  for(const k of ['description','resultsText'])d[k]=text(b[k],k,25000);
  for(const k of ['startDate','endDate'])d[k]=b[k]==null||b[k]===''?'':date(b[k]);
  if(d.startDate&&d.endDate&&d.endDate<d.startDate)fail('Окончание не может быть раньше начала.');
- if(!['upcoming','completed'].includes(b.eventStatus))fail('Выберите состояние соревнования.');d.eventStatus=b.eventStatus;
+ // Accept older clients but never let their supplied status override dates.
+ if(b.eventStatus!==undefined&&!['upcoming','ongoing','completed','undated'].includes(b.eventStatus))fail('Недопустимое состояние соревнования.');
  const media=(s,ext)=>{s=text(s,'Файл',200);if(s&&!new RegExp('^/media/competitions/[a-f0-9]{48}\\.'+ext+'$').test(s))fail('Недопустимый файл.');return s;};
  d.image=media(b.image,'webp');
  const list=(key,max,fn)=>{if(!Array.isArray(b[key])||b[key].length>max)fail('Список '+key+': максимум '+max+'.');return b[key].map(fn);};

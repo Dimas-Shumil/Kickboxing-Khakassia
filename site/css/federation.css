@@ -1334,9 +1334,25 @@ body.site-search-open {
   font-size: 12px;
   margin-top: 6px;
 }
-#partners .stage-panel { padding: 20px; }
-#partners .stage-heading p:empty { display: none; }
-#partners .federation-leader { margin: 0 0 18px; }
-#partners .federation-leader img { aspect-ratio: 4/5; object-position: center 20%; }
-#partners .federation-partner h3 { font-size: 24px; }
-@media (min-width: 1200px) { #partners .stage-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); } }
+
+#partners .stage-panel {
+  padding: 20px;
+}
+#partners .stage-heading p:empty {
+  display: none;
+}
+#partners .federation-leader {
+  margin: 0 0 18px;
+}
+#partners .federation-leader img {
+  aspect-ratio: 4/5;
+  object-position: center 20%;
+}
+#partners .federation-partner h3 {
+  font-size: 24px;
+}
+@media (min-width: 1200px) {
+  #partners .stage-grid {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}

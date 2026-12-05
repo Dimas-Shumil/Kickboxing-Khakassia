@@ -11,7 +11,7 @@ test('08.6: соревнования, PDF, публикации, файлы и �
  const anon=client(),owner=client(),editor=client();await owner.login('owner');await editor.login('editor');
 
  const {PDFDocument,PDFName}=require('pdf-lib');
- const draft={title:'Турнир <script> $&',lead:'Тестовый анонс',startDate:'2027-02-12',endDate:'2027-02-14',location:'Абакан',organizer:'Федерация',description:'ОПУБЛИКОВАННЫЙТЕКСТ <script>window.XSS=1</script>\nОписание',eventStatus:'upcoming',disciplines:['Лоу-кик'],program:[{time:'12 февраля, 09:00',title:'Взвешивание',description:'Проверка документов'}],image:'',documents:[],results:[],photos:[],participants:[]};
+ const draft={title:'Турнир <script> $&',lead:'Тестовый анонс',startDate:'2099-02-12',endDate:'2099-02-14',location:'Абакан',organizer:'Федерация',description:'ОПУБЛИКОВАННЫЙТЕКСТ <script>window.XSS=1</script>\nОписание',eventStatus:'upcoming',disciplines:['Лоу-кик'],program:[{time:'12 февраля, 09:00',title:'Взвешивание',description:'Проверка документов'}],image:'',documents:[],results:[],photos:[],participants:[]};
  let competition,src,pdf,slug;
  const save=async(body,who=editor)=>{const r=await who.json('/api/admin/competitions'+(competition?'/'+competition.id:''),competition?'PATCH':'POST',body);if(r.ok)competition=(await r.json()).entity;return r;};
  const action=async(name,who=owner,v=competition.version)=>{const r=await who.json('/api/admin/competitions/'+competition.id+'/'+name,'POST',{version:v});if(r.ok)competition=(await r.json()).entity;return r;};
@@ -24,7 +24,7 @@ test('08.6: соревнования, PDF, публикации, файлы и �
   for(const route of ['/admin/competition-edit?id=','/admin/competition-edit?id[]=x','/admin/competition-edit?id=missing','/admin/competition-preview'])assert.equal((await owner.request(route)).status,404);
   assert.deepEqual((await(await anon.request('/api/competitions')).json()).competitions,[]);assert.ok(!(await(await anon.request('/')).text()).includes('Демонстрационный календарь'));
   assert.equal((await save(draft)).status,201);
-  for(const change of [{title:''},{endDate:'2027-01-01'},{startDate:'2027-02-30'},{eventStatus:'published'},{documents:[{title:'bad',url:'javascript:alert(1)'}]},{participants:['private-student']},{photos:Array(51).fill({src:'/media/competitions/'+ 'a'.repeat(48)+'.webp'})},{program:[null]},{disciplines:['x'.repeat(151)]}])assert.equal((await save({...draft,...change,version:competition.version})).status,422);
+  for(const change of [{title:''},{endDate:'2099-01-01'},{startDate:'2099-02-30'},{eventStatus:'published'},{documents:[{title:'bad',url:'javascript:alert(1)'}]},{participants:['private-student']},{photos:Array(51).fill({src:'/media/competitions/'+ 'a'.repeat(48)+'.webp'})},{program:[null]},{disciplines:['x'.repeat(151)]}])assert.equal((await save({...draft,...change,version:competition.version})).status,422);
   assert.equal((await editor.json('/api/admin/competitions/'+competition.id,'PATCH',{...draft,version:competition.version},{origin:'https://evil.invalid'})).status,403);
   assert.equal((await editor.json('/api/admin/competitions/'+competition.id,'PATCH',{...draft,version:competition.version},{'x-csrf-token':'bad'})).status,403);
   assert.equal((await action('publish',editor)).status,403);assert.deepEqual(await search('Турнир'),[]);
@@ -94,5 +94,20 @@ test('08.6: соревнования, PDF, публикации, файлы и �
   const r=await upload(await sharp({create:{width:10,height:10,channels:3,background:'#775533'}}).png().toBuffer(),'image/png');assert.equal(r.status,201);const newSrc=(await r.json()).src;
   assert.equal((await save({...competition,image:newSrc,version:competition.version})).status,200);fs.unlinkSync(path.join(config.competitionUploadDir,path.basename(newSrc)));assert.equal((await action('publish')).status,422);assert.ok(!(await(await anon.request('/competitions/'+slug)).text()).includes(newSrc));
   const data=await(await editor.request('/api/admin/dashboard')).json();assert.deepEqual(data.students,[]);assert.deepEqual(data.payments,[]);for(const route of ['/api/admin/students','/api/admin/payments'])assert.equal((await editor.request(route)).status,403);
+ });
+ await t.test('Автоматический статус по датам: API, фильтры, главная и независимость черновика',async()=>{
+  const {competitionDay}=await import('../site/scripts/competition-status.js');
+  const today=competitionDay(),shift=n=>{const d=new Date(today+'T12:00:00Z');d.setUTCDate(d.getUTCDate()+n);return d.toISOString().slice(0,10);};
+  const created=await editor.json('/api/admin/competitions','POST',{...draft,title:'АВТОМАТИЧЕСКИЙТУРНИР',startDate:shift(-1),endDate:shift(1),eventStatus:'completed'});
+  assert.equal(created.status,201);const entity=(await created.json()).entity;assert.equal(entity.eventStatus,'ongoing');
+  const result=await owner.json('/api/admin/competitions/'+entity.id+'/publish','POST',{version:entity.version});assert.equal(result.status,200);const published=(await result.json()).entity;
+  const publicList=async()=> (await(await anon.request('/api/competitions')).json()).competitions.find(x=>x.id===entity.id);
+  const row=await db.competition.findUnique({where:{id:entity.id}});
+  assert.equal((await publicList()).eventStatus,'ongoing');assert.equal((await db.competition.findUnique({where:{id:entity.id}})).version,row.version);
+  assert.match(await(await anon.request('/competitions/'+published.slug)).text(),/<span class="stage-status">Идут<\/span>/);
+  assert.match(await(await anon.request('/')).text(),/id="hero-event-name">АВТОМАТИЧЕСКИЙТУРНИР/);
+  const filtered=await(await anon.request('/competitions?status=ongoing')).text();assert.match(filtered,/<h3>Идут<\/h3>/);assert.ok(filtered.includes('href="/competitions/'+published.slug+'"'));
+  const update=await editor.json('/api/admin/competitions/'+entity.id,'PATCH',{...draft,title:'АВТОМАТИЧЕСКИЙТУРНИР',startDate:shift(-5),endDate:shift(-3),eventStatus:'upcoming',version:published.version});assert.equal(update.status,200);const changed=(await update.json()).entity;assert.equal(changed.eventStatus,'completed');assert.equal(changed.hasChanges,true);assert.equal((await publicList()).eventStatus,'ongoing');
+  assert.equal((await owner.json('/api/admin/competitions/'+entity.id+'/publish','POST',{version:changed.version})).status,200);assert.equal((await publicList()).eventStatus,'completed');assert.match(await(await anon.request('/competitions/'+published.slug)).text(),/<span class="stage-status">Пройденные<\/span>/);assert.ok(!(await(await anon.request('/')).text()).includes('href="/competitions/'+published.slug+'"'));
  });
 });
